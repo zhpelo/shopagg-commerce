@@ -1,0 +1,418 @@
+{
+  "schema_version": 1,
+  "id": "shopagg-commerce",
+  "name": "SHOPAGG 零售电商",
+  "vendor": "SHOPAGG",
+  "version": "1.0.0",
+  "description": "面向外贸官网的 B2B + 样品/小单直购双模式零售电商插件：SKU 零售价、原子库存预扣、悬浮迷你购物车、免登录结账与签名查单、银行转账、多支付网关契约与订单邮件通知闭环。",
+  "requires": {
+    "shopagg": ">=1.3.8",
+    "php": ">=8.1.0",
+    "extensions": ["sqlite3", "json"]
+  },
+  "autoload": {
+    "psr4": {
+      "Shopagg\\Commerce\\": "src/"
+    }
+  },
+  "lifecycle": "Shopagg\\Commerce\\CommercePlugin",
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/cart",
+      "name": "shopagg_commerce.cart",
+      "handler": "Shopagg\\Commerce\\Http\\StorefrontController@cart",
+      "layout": "theme"
+    },
+    {
+      "method": "POST",
+      "path": "/commerce/cart/add",
+      "name": "shopagg_commerce.cart.add",
+      "handler": "Shopagg\\Commerce\\Http\\StorefrontController@addToCart",
+      "middleware": ["csrf"],
+      "layout": "standalone"
+    },
+    {
+      "method": "POST",
+      "path": "/commerce/cart/update",
+      "name": "shopagg_commerce.cart.update",
+      "handler": "Shopagg\\Commerce\\Http\\StorefrontController@updateCart",
+      "middleware": ["csrf"],
+      "layout": "standalone"
+    },
+    {
+      "method": "POST",
+      "path": "/commerce/cart/remove",
+      "name": "shopagg_commerce.cart.remove",
+      "handler": "Shopagg\\Commerce\\Http\\StorefrontController@removeCart",
+      "middleware": ["csrf"],
+      "layout": "standalone"
+    },
+    {
+      "method": "GET",
+      "path": "/checkout",
+      "name": "shopagg_commerce.checkout",
+      "handler": "Shopagg\\Commerce\\Http\\StorefrontController@checkoutForm",
+      "layout": "theme"
+    },
+    {
+      "method": "POST",
+      "path": "/checkout",
+      "name": "shopagg_commerce.checkout.submit",
+      "handler": "Shopagg\\Commerce\\Http\\StorefrontController@placeOrder",
+      "middleware": ["csrf"],
+      "layout": "standalone"
+    },
+    {
+      "method": "GET",
+      "path": "/order-lookup",
+      "name": "shopagg_commerce.order_lookup",
+      "handler": "Shopagg\\Commerce\\Http\\StorefrontController@orderLookup",
+      "layout": "theme"
+    },
+    {
+      "method": "POST",
+      "path": "/order-lookup",
+      "name": "shopagg_commerce.order_lookup.submit",
+      "handler": "Shopagg\\Commerce\\Http\\StorefrontController@orderLookupSubmit",
+      "middleware": ["csrf"],
+      "layout": "standalone"
+    },
+    {
+      "method": "GET",
+      "path": "/orders/:number",
+      "name": "shopagg_commerce.order_detail",
+      "handler": "Shopagg\\Commerce\\Http\\StorefrontController@orderDetail",
+      "layout": "theme"
+    },
+    {
+      "method": "GET",
+      "path": "/api/shopagg-commerce/cart",
+      "name": "shopagg_commerce.api.cart",
+      "handler": "Shopagg\\Commerce\\Http\\CartApiController@show",
+      "layout": "standalone"
+    },
+    {
+      "method": "POST",
+      "path": "/api/shopagg-commerce/cart/items",
+      "name": "shopagg_commerce.api.cart.add",
+      "handler": "Shopagg\\Commerce\\Http\\CartApiController@add",
+      "middleware": ["csrf"],
+      "layout": "standalone"
+    },
+    {
+      "method": "POST",
+      "path": "/api/shopagg-commerce/cart/items/update",
+      "name": "shopagg_commerce.api.cart.update",
+      "handler": "Shopagg\\Commerce\\Http\\CartApiController@update",
+      "middleware": ["csrf"],
+      "layout": "standalone"
+    },
+    {
+      "method": "POST",
+      "path": "/api/shopagg-commerce/cart/items/remove",
+      "name": "shopagg_commerce.api.cart.remove",
+      "handler": "Shopagg\\Commerce\\Http\\CartApiController@remove",
+      "middleware": ["csrf"],
+      "layout": "standalone"
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/payment/return/:gateway",
+      "name": "shopagg_commerce.payment.return",
+      "handler": "Shopagg\\Commerce\\Http\\PaymentController@handleReturn",
+      "layout": "standalone"
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/payment/cancel/:gateway",
+      "name": "shopagg_commerce.payment.cancel",
+      "handler": "Shopagg\\Commerce\\Http\\PaymentController@handleCancel",
+      "layout": "standalone"
+    },
+    {
+      "method": "POST",
+      "path": "/commerce/payment/webhook/:gateway",
+      "name": "shopagg_commerce.payment.webhook",
+      "handler": "Shopagg\\Commerce\\Http\\PaymentController@handleWebhook",
+      "middleware": ["webhook"],
+      "layout": "standalone"
+    },
+    {
+      "method": "GET",
+      "path": "/shopagg-commerce/orders",
+      "name": "shopagg_commerce.admin.orders",
+      "handler": "Shopagg\\Commerce\\Http\\AdminOrderController@index",
+      "layout": "admin",
+      "title": "零售订单",
+      "middleware": ["admin", "permission:plugin.shopagg-commerce.manage_orders"]
+    },
+    {
+      "method": "GET",
+      "path": "/shopagg-commerce/orders/export",
+      "name": "shopagg_commerce.admin.orders.export",
+      "handler": "Shopagg\\Commerce\\Http\\AdminOrderController@exportCsv",
+      "layout": "standalone",
+      "middleware": ["admin", "permission:plugin.shopagg-commerce.manage_orders"]
+    },
+    {
+      "method": "GET",
+      "path": "/shopagg-commerce/orders/:number",
+      "name": "shopagg_commerce.admin.order",
+      "handler": "Shopagg\\Commerce\\Http\\AdminOrderController@show",
+      "layout": "admin",
+      "title": "订单详情",
+      "middleware": ["admin", "permission:plugin.shopagg-commerce.manage_orders"]
+    },
+    {
+      "method": "POST",
+      "path": "/shopagg-commerce/orders/:number/action",
+      "name": "shopagg_commerce.admin.order.action",
+      "handler": "Shopagg\\Commerce\\Http\\AdminOrderController@action",
+      "layout": "standalone",
+      "middleware": ["admin", "permission:plugin.shopagg-commerce.manage_orders", "csrf"]
+    },
+    {
+      "method": "GET",
+      "path": "/shopagg-commerce/mail-logs",
+      "name": "shopagg_commerce.admin.mail_logs",
+      "handler": "Shopagg\\Commerce\\Http\\AdminMailController@index",
+      "layout": "admin",
+      "title": "订单邮件记录",
+      "middleware": ["admin", "permission:plugin.shopagg-commerce.manage_orders"]
+    },
+    {
+      "method": "POST",
+      "path": "/shopagg-commerce/mail-logs/resend",
+      "name": "shopagg_commerce.admin.mail_logs.resend",
+      "handler": "Shopagg\\Commerce\\Http\\AdminMailController@resend",
+      "layout": "standalone",
+      "middleware": ["admin", "permission:plugin.shopagg-commerce.manage_orders", "csrf"]
+    },
+    {
+      "method": "POST",
+      "path": "/shopagg-commerce/mail-logs/test",
+      "name": "shopagg_commerce.admin.mail_logs.test",
+      "handler": "Shopagg\\Commerce\\Http\\AdminMailController@sendTest",
+      "layout": "standalone",
+      "middleware": ["admin", "permission:plugin.shopagg-commerce.manage_orders", "csrf"]
+    }
+  ],
+  "events": {
+    "product.saved": {
+      "handler": "Shopagg\\Commerce\\Integration\\ProductBridge@onProductSaved",
+      "priority": 100
+    },
+    "product.created": {
+      "handler": "Shopagg\\Commerce\\Integration\\ProductBridge@onProductCreated",
+      "priority": 100
+    }
+  },
+  "filters": {
+    "site.product.commerce_meta": {
+      "handler": "Shopagg\\Commerce\\Integration\\ProductBridge@provideCommerceMeta",
+      "priority": 50
+    }
+  },
+  "slots": {
+    "admin.product.sidebar": {
+      "handler": "Shopagg\\Commerce\\Integration\\ProductBridge@renderProductSidebar",
+      "priority": 30
+    },
+    "site.product.buy_box": {
+      "handler": "Shopagg\\Commerce\\Integration\\ProductBridge@renderProductBuyBox",
+      "priority": 50
+    },
+    "site.footer": {
+      "handler": "Shopagg\\Commerce\\Integration\\ProductBridge@renderMiniCartDrawer",
+      "priority": 90
+    }
+  },
+  "provides_services": {
+    "cart.manager": {
+      "class": "Shopagg\\Commerce\\Services\\CartService",
+      "provider": "shopagg-commerce",
+      "version": "1.0.0"
+    },
+    "order.manager": {
+      "class": "Shopagg\\Commerce\\Services\\OrderService",
+      "provider": "shopagg-commerce",
+      "version": "1.0.0"
+    }
+  },
+  "requires_services": {},
+  "jobs": {
+    "expire_orders": {
+      "handler": "Shopagg\\Commerce\\Jobs\\ExpireOrdersJob@handle",
+      "interval": 300
+    },
+    "dispatch_mail_outbox": {
+      "handler": "Shopagg\\Commerce\\Jobs\\DispatchMailOutboxJob@handle",
+      "interval": 60
+    }
+  },
+  "admin_menu": [
+    {
+      "id": "retail-orders",
+      "section": "commerce",
+      "order": 10,
+      "label": "零售订单",
+      "url": "/shopagg-commerce/orders",
+      "icon": "cart-shopping",
+      "permission": "plugin.shopagg-commerce.manage_orders",
+      "active_patterns": ["/shopagg-commerce/orders*"]
+    },
+    {
+      "id": "commerce-mail-logs",
+      "section": "commerce",
+      "order": 20,
+      "label": "订单邮件",
+      "url": "/shopagg-commerce/mail-logs",
+      "icon": "envelope-open-text",
+      "permission": "plugin.shopagg-commerce.manage_orders",
+      "active_patterns": ["/shopagg-commerce/mail-logs*"]
+    }
+  ],
+  "permissions": [
+    {
+      "id": "plugin.shopagg-commerce.manage_orders",
+      "label": "查看与管理零售订单",
+      "icon": "cart-shopping"
+    },
+    {
+      "id": "plugin.shopagg-commerce.confirm_payments",
+      "label": "确认线下收款",
+      "icon": "money-check-dollar"
+    },
+    {
+      "id": "plugin.shopagg-commerce.fulfill_orders",
+      "label": "处理发货与物流",
+      "icon": "truck-fast"
+    },
+    {
+      "id": "plugin.shopagg-commerce.refund_orders",
+      "label": "执行订单退款",
+      "icon": "rotate-left"
+    },
+    {
+      "id": "plugin.shopagg-commerce.manage_inventory",
+      "label": "调整零售库存",
+      "icon": "boxes-stacked"
+    }
+  ],
+  "settings": {
+    "default_sale_mode": {
+      "type": "select",
+      "label": "全局默认销售模式",
+      "description": "未单独配置的商品默认采用此模式。",
+      "default": "inquiry_only",
+      "options": {
+        "inquiry_only": "仅 B2B 询盘（默认，不影响存量商品）",
+        "hybrid": "B2B 询盘 + 样品/小单直购共存",
+        "retail_only": "仅零售直购（隐藏询盘表单）"
+      }
+    },
+    "order_prefix": {
+      "type": "text",
+      "label": "订单号前缀",
+      "default": "SO"
+    },
+    "flat_shipping_fee": {
+      "type": "text",
+      "label": "固定基础运费",
+      "description": "使用站点默认货币（如 15.00）。",
+      "default": "0.00"
+    },
+    "free_shipping_threshold": {
+      "type": "text",
+      "label": "满额免邮门槛",
+      "description": "0 表示不启用免邮门槛。",
+      "default": "0.00"
+    },
+    "bank_transfer_enabled": {
+      "type": "checkbox",
+      "label": "启用银行转账（T/T）",
+      "default": true
+    },
+    "bank_transfer_instructions": {
+      "type": "textarea",
+      "label": "银行转账汇款指引",
+      "default": "Please wire the total amount to our corporate bank account and include your order number as reference."
+    },
+    "online_payment_expiry_minutes": {
+      "type": "number",
+      "label": "在线支付超时（分钟）",
+      "default": 30
+    },
+    "bank_transfer_expiry_hours": {
+      "type": "number",
+      "label": "银行转账超时（小时）",
+      "default": 72
+    },
+    "mail_enabled": {
+      "type": "checkbox",
+      "label": "启用订单邮件通知闭环",
+      "default": true
+    },
+    "merchant_notify_emails": {
+      "type": "text",
+      "label": "商家收单提醒邮箱",
+      "description": "多个邮箱用英文逗号分隔。",
+      "default": ""
+    },
+    "smtp_host": {
+      "type": "text",
+      "label": "SMTP 服务器地址",
+      "default": ""
+    },
+    "smtp_port": {
+      "type": "number",
+      "label": "SMTP 端口",
+      "default": 587
+    },
+    "smtp_encryption": {
+      "type": "select",
+      "label": "SMTP 加密方式",
+      "default": "tls",
+      "options": {
+        "tls": "STARTTLS (587)",
+        "ssl": "SSL/TLS (465)",
+        "none": "无加密 (25)"
+      }
+    },
+    "smtp_username": {
+      "type": "text",
+      "label": "SMTP 用户名",
+      "default": ""
+    },
+    "smtp_password": {
+      "type": "password",
+      "label": "SMTP 密码 / 授权码",
+      "default": ""
+    },
+    "mail_from_email": {
+      "type": "text",
+      "label": "发件人邮箱",
+      "default": ""
+    },
+    "mail_from_name": {
+      "type": "text",
+      "label": "发件人名称",
+      "default": "SHOPAGG Store"
+    }
+  },
+  "dependencies": [],
+  "conflicts": ["lighthouse-commerce"],
+  "assets": [
+    {
+      "path": "css/commerce.css",
+      "location": "head",
+      "routes": ["/*"]
+    },
+    {
+      "path": "js/commerce.js",
+      "location": "footer",
+      "routes": ["/*"]
+    }
+  ]
+}
